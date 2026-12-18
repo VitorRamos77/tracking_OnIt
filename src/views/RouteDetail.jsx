@@ -6,6 +6,7 @@ import { useLayer, fitTo } from '../components/MapView.jsx';
 import { drawRoute, colorOf } from '../components/draw.js';
 import { TypeChip, ElevationChart, download, toast } from '../components/ui.jsx';
 import { go, back } from '../lib/nav.js';
+import Approach from '../components/Approach.jsx';
 
 const STEPS = { 1000: 'km', 500: '500 m', 400: '400 m', 200: '200 m', 0: 'nada' };
 
@@ -73,8 +74,10 @@ export default function RouteDetail({ id }) {
 
       <div className="row gap wrap">
         <button className="btn primary grow" onClick={() => go(`/run/${r.id}`)}>▶ Correr esta rota</button>
-        <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${start[0]},${start[1]}&travelmode=walking`} target="_blank" rel="noreferrer">Ir até o início</a>
+        <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${start[0]},${start[1]}&travelmode=walking`} target="_blank" rel="noreferrer">Google Maps</a>
       </div>
+
+      <Approach route={r} pts={pts} />
 
       <div className="seg">
         <span className="small muted">Marcações{r.outBack ? ' (na ida)' : ''}:</span>
