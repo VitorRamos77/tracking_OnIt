@@ -1,5 +1,5 @@
 {
- "version": "2026-12-18",
+ "version": "2026-12-18.2",
  "generated": "2026-12-18T22:10:35.861Z",
  "routes": [
   {
@@ -129,7 +129,7 @@
   },
   {
    "id": "cat-bsb-eixao-lazer",
-   "name": "Eixão do Lazer: 316 Norte ↔ Rodoviária",
+   "name": "Eixão do Lazer: Asa Norte ↔ Rodoviária",
    "area": "Eixão Norte",
    "types": [
     "longao",
@@ -150,9 +150,9 @@
     },
     {
      "type": "continua",
-     "title": "Contínua até a 110 e volta",
+     "title": "Contínua curta no Eixão",
      "steps": [
-      "Saia da 316 e vire na altura da 110 Norte (≈4–5 km no total) a {facil}"
+      "Vire na altura da 110 Norte (≈4–5 km no total) a {facil}"
      ]
     }
    ],
@@ -245,7 +245,7 @@
   },
   {
    "id": "cat-bsb-eixao-tiros",
-   "name": "Tiros no Eixão (316 → 110 Norte)",
+   "name": "Tiros no Eixão Norte (reta de 2 km)",
    "area": "Eixão Norte",
    "types": [
     "tiros",
@@ -254,7 +254,7 @@
    "surface": "Asfalto, reta longa e plana",
    "outBack": true,
    "why": "Reta de ≈2 km sem curva nem cruzamento: dá para repetir tiros de 1 km sempre no mesmo trecho e comparar os tempos.",
-   "tips": "Só domingos e feriados (Eixão do Lazer). Use as marcações de 200 m / 1 km do app; as passagens subterrâneas e as quadras (316, 314, 312…) também servem de referência — cada quadra tem ≈250 m.",
+   "tips": "Só domingos e feriados (Eixão do Lazer). Use as marcações de 200 m / 1 km do app; as passagens subterrâneas e as quadras também servem de referência — cada quadra tem ≈250 m.",
    "workouts": [
     {
      "type": "tiros",

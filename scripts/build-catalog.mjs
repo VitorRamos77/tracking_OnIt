@@ -30,7 +30,7 @@ const ROUTES = [
   },
   {
     id: 'cat-bsb-eixao-lazer',
-    name: 'Eixão do Lazer: 316 Norte ↔ Rodoviária',
+    name: 'Eixão do Lazer: Asa Norte ↔ Rodoviária',
     area: 'Eixão Norte',
     types: ['longao', 'continua'],
     surface: 'Asfalto da via expressa, largo e com leve subida indo para o centro',
@@ -39,19 +39,19 @@ const ROUTES = [
     tips: 'SÓ domingos e feriados (≈6h às 18h). Nos outros dias é via expressa — não corra nela. Sem sombra: vá cedo, leve água/boné; o sol do cerrado é forte e o ar é seco.',
     workouts: [
       { type: 'longao', title: 'Longão do domingo', steps: ['Ida até a Rodoviária a {facil}/km', 'Volta pela outra pista no mesmo ritmo', 'Últimos 2 km a {moderado} se estiver bem'] },
-      { type: 'continua', title: 'Contínua até a 110 e volta', steps: ['Saia da 316 e vire na altura da 110 Norte (≈4–5 km no total) a {facil}'] },
+      { type: 'continua', title: 'Contínua curta no Eixão', steps: ['Vire na altura da 110 Norte (≈4–5 km no total) a {facil}'] },
     ],
   },
   {
     id: 'cat-bsb-eixao-tiros',
-    name: 'Tiros no Eixão (316 → 110 Norte)',
+    name: 'Tiros no Eixão Norte (reta de 2 km)',
     area: 'Eixão Norte',
     types: ['tiros', 'fartlek'],
     surface: 'Asfalto, reta longa e plana',
     geom: 'eixao-tiros-ida',
     outBack: true,
     why: 'Reta de ≈2 km sem curva nem cruzamento: dá para repetir tiros de 1 km sempre no mesmo trecho e comparar os tempos.',
-    tips: 'Só domingos e feriados (Eixão do Lazer). Use as marcações de 200 m / 1 km do app; as passagens subterrâneas e as quadras (316, 314, 312…) também servem de referência — cada quadra tem ≈250 m.',
+    tips: 'Só domingos e feriados (Eixão do Lazer). Use as marcações de 200 m / 1 km do app; as passagens subterrâneas e as quadras também servem de referência — cada quadra tem ≈250 m.',
     workouts: [
       { type: 'tiros', title: 'Tiros 6×1 km', steps: ['Aquecer 2 km a {facil}', '6× 1 km a {tiro}/km · 2 min trote entre eles', 'Soltar 1–2 km'] },
       { type: 'tiros', title: 'Tiros de quadra 10×250 m', steps: ['Aquecer 2 km', '10× uma quadra (≈250 m) a {forte} · trote a quadra seguinte', 'Soltar 1 km'] },
@@ -162,5 +162,6 @@ for (const r of ROUTES) {
   out.push({ ...meta, outBack: !!r.outBack, line: encode(pts), dist, gain: c.gain, elev: elev || [] });
   await sleep(800);
 }
-writeFileSync(OUT, JSON.stringify({ version: new Date().toISOString().slice(0, 10), generated: new Date().toISOString(), routes: out }, null, 1));
+// a versão muda a cada geração: faz os aparelhos atualizarem as sugestões que você não editou
+writeFileSync(OUT, JSON.stringify({ version: new Date().toISOString().slice(0, 16), generated: new Date().toISOString(), routes: out }, null, 1));
 console.log('ok →', OUT.pathname);
