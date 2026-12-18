@@ -13,7 +13,7 @@ const STYLES = {
   escuro: { ...OSM, dark: true },
 };
 const ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const HOME = [-22.9555, -43.18]; // Zona Sul do Rio (Urca/Botafogo)
+const HOME = [-15.752, -47.885]; // Asa Norte, Brasília
 
 /** mapa existe e não foi destruído? */
 export const alive = (map) => !!(map && map._loaded && map._mapPane && map._container?.isConnected !== false);
@@ -29,12 +29,12 @@ export function MapView({ style }) {
   const tiles = useRef(null);
 
   useEffect(() => {
-    const view = (() => { try { return JSON.parse(localStorage.getItem('onit.view')); } catch { return null; } })();
+    const view = (() => { try { return JSON.parse(localStorage.getItem('onit.view2')); } catch { return null; } })();
     const map = L.map(ref.current, { zoomControl: false, attributionControl: true, worldCopyJump: true, tapTolerance: 20 })
       .setView(view?.c || HOME, view?.z || 13);
     L.control.zoom({ position: 'topright' }).addTo(map);
     map.on('moveend', () => {
-      try { const c = map.getCenter(); localStorage.setItem('onit.view', JSON.stringify({ c: [c.lat, c.lng], z: map.getZoom() })); } catch { /* ok */ }
+      try { const c = map.getCenter(); localStorage.setItem('onit.view2', JSON.stringify({ c: [c.lat, c.lng], z: map.getZoom() })); } catch { /* ok */ }
     });
     // o contêiner muda de tamanho (painel abre/fecha, celular gira)
     const ro = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));

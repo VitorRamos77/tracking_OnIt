@@ -8,177 +8,140 @@ import { simplify, round5, lengthOf, climb, encode } from '../src/lib/geo.js';
 const OUT = new URL('../src/data/catalog.json', import.meta.url);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Região: Asa Norte, Brasília (catálogo refeito em 2026-12-18; antes era Zona Sul do Rio).
+// `geom`: traçado pronto em scripts/geom/<nome>.json (extraído do OSM onde o roteador a pé não passa, ex.: Eixão).
+const OLHOS = [-15.7434, -47.8864]; // entrada do Parque Olhos d'Água (lado da 413/414 Norte)
+const ICC = [[-15.76, -47.87], [-15.7631, -47.866], [-15.7663, -47.8685], [-15.7631, -47.8715], [-15.76, -47.87]];
 const ROUTES = [
   {
-    id: 'cat-lagoa',
-    name: 'Volta da Lagoa',
-    area: 'Lagoa',
-    types: ['continua', 'fartlek', 'longao'],
-    surface: 'Ciclovia/pista de corrida plana, piso liso',
-    wp: [[-22.98025, -43.21388], [-22.98045, -43.20718], [-22.97871, -43.20107], [-22.97558, -43.2003], [-22.96706, -43.2037], [-22.96299, -43.20494], [-22.96291, -43.21115], [-22.96775, -43.21732], [-22.97128, -43.21599], [-22.98025, -43.21388]],
-    why: 'Volta fechada de ~7,5 km, praticamente plana e sem cruzamentos. Ritmo constante sem parar em sinal — o lugar ideal para corrida contínua e para fartlek por tempo.',
-    tips: 'Corra no sentido anti-horário para cruzar menos com ciclistas na pista. Bebedouros e quiosques ao longo da volta. Cedo (antes das 8h) ou à noite é mais fresco.',
+    id: 'cat-bsb-olhos-dagua',
+    name: "Coopevia do Parque Olhos d'Água",
+    area: 'Asa Norte',
+    types: ['regenerativo', 'fartlek', 'continua'],
+    surface: 'Pista de cooper calçada (com trechos de deck de madeira), sombreada, quase plana',
+    geom: 'coopevia',
+    why: 'A volta de ≈2 km do parque mais perto de você: arborizado, fechado para carros e cheio de corredores. Perfeito para regenerativo e para fartlek por tempo dando várias voltas.',
+    tips: 'Aberto em geral das 5h30 às 20h. Bebedouros e banheiros no parque. Nos trechos de deck de madeira, cuidado quando estiver molhado (dezembro é época de chuva à tarde).',
     workouts: [
-      { type: 'continua', title: 'Contínua 1 volta', steps: ['1 volta inteira (7,5 km) a {facil}/km', 'Últimos 1 km a {moderado}/km se estiver bem'] },
-      { type: 'fartlek', title: 'Fartlek 1-2-3', steps: ['Aquecer 10 min a {facil}', '3× (1 min forte {tiro} · 1 min leve · 2 min {limiar} · 1 min leve · 3 min {moderado} · 2 min leve)', 'Soltar até completar a volta'] },
-      { type: 'longao', title: 'Longão 2 voltas', steps: ['2 voltas (15 km) a {facil}/km', 'Hidratar entre as voltas no ponto de partida'] },
+      { type: 'regenerativo', title: 'Regenerativo 2–3 voltas', steps: ['2 a 3 voltas (4–6 km) bem leve, ≥ {facil}/km', 'Se não der para conversar, está rápido'] },
+      { type: 'fartlek', title: 'Fartlek 1 volta forte / 1 leve', steps: ['Aquecer 1 volta a {facil}', '2× (1 volta a {limiar} · 1 volta trotando) — ≈10 km no total', 'Quando ficar fácil, faça 3×'] },
+      { type: 'continua', title: 'Contínua 4 voltas', steps: ['4 voltas (≈8 km) a {facil}/km, última volta a {moderado}'] },
     ],
   },
   {
-    id: 'cat-claudio-coutinho',
-    name: 'Pista Cláudio Coutinho',
-    area: 'Urca',
-    types: ['regenerativo', 'continua', 'fartlek'],
-    surface: 'Caminho calçado à beira-mar, sombreado, com leves ondulações',
-    wp: [[-22.95399, -43.16393], [-22.95118, -43.15259]],
-    outBack: true,
-    why: 'Saindo da Praia Vermelha, colado no IME. Pista fechada para carros, sombreada e com vista para o mar: ótima para regenerativo e para soltar as pernas depois de treino forte.',
-    tips: 'Aberta normalmente das 6h às 18h. Pode encher no fim de semana à tarde. Cuidado com o piso úmido perto das pedras.',
+    id: 'cat-bsb-eixao-lazer',
+    name: 'Eixão do Lazer: 316 Norte ↔ Rodoviária',
+    area: 'Eixão Norte',
+    types: ['longao', 'continua'],
+    surface: 'Asfalto da via expressa, largo e com leve subida indo para o centro',
+    geom: 'eixao-lazer',
+    why: 'Aos domingos e feriados o Eixão fecha para carros: são ≈12 km de asfalto liso, sem sinal nem cruzamento, descendo por uma pista e voltando pela outra. O melhor longão de Brasília.',
+    tips: 'SÓ domingos e feriados (≈6h às 18h). Nos outros dias é via expressa — não corra nela. Sem sombra: vá cedo, leve água/boné; o sol do cerrado é forte e o ar é seco.',
     workouts: [
-      { type: 'regenerativo', title: 'Regenerativo', steps: ['2 idas e voltas (≈5 km) bem leve, ≥ {facil}/km', 'Conversando: se não der para falar, está rápido'] },
-      { type: 'fartlek', title: 'Fartlek de árvores', steps: ['Aquecer 1 ida e volta', 'Na 2ª ida: acelere até a próxima curva/árvore grande, solte até a seguinte (≈ 8–10 vezes)', 'Volta leve'] },
+      { type: 'longao', title: 'Longão do domingo', steps: ['Ida até a Rodoviária a {facil}/km', 'Volta pela outra pista no mesmo ritmo', 'Últimos 2 km a {moderado} se estiver bem'] },
+      { type: 'continua', title: 'Contínua até a 110 e volta', steps: ['Saia da 316 e vire na altura da 110 Norte (≈4–5 km no total) a {facil}'] },
     ],
   },
   {
-    id: 'cat-aterro',
-    name: 'Aterro: Marina da Glória ↔ Botafogo',
-    area: 'Flamengo',
-    types: ['tiros', 'continua', 'fartlek'],
-    surface: 'Pista de corrida/ciclovia plana, retas longas',
-    wp: [[-22.9205, -43.17], [-22.939, -43.171]],
+    id: 'cat-bsb-eixao-tiros',
+    name: 'Tiros no Eixão (316 → 110 Norte)',
+    area: 'Eixão Norte',
+    types: ['tiros', 'fartlek'],
+    surface: 'Asfalto, reta longa e plana',
+    geom: 'eixao-tiros-ida',
     outBack: true,
-    why: 'Retas longas e planas, larguíssimas e sem carro. Para tiros de 1 km é o melhor lugar da Zona Sul: dá para manter o ritmo sem curvas fechadas.',
-    tips: 'Use os marcadores de 200 m / 1 km do app para saber onde começar e terminar cada tiro. Movimentado à noite e fim de semana (o Aterro fecha para carros aos domingos).',
+    why: 'Reta de ≈2 km sem curva nem cruzamento: dá para repetir tiros de 1 km sempre no mesmo trecho e comparar os tempos.',
+    tips: 'Só domingos e feriados (Eixão do Lazer). Use as marcações de 200 m / 1 km do app; as passagens subterrâneas e as quadras (316, 314, 312…) também servem de referência — cada quadra tem ≈250 m.',
     workouts: [
       { type: 'tiros', title: 'Tiros 6×1 km', steps: ['Aquecer 2 km a {facil}', '6× 1 km a {tiro}/km · 2 min trote entre eles', 'Soltar 1–2 km'] },
-      { type: 'tiros', title: 'Pirâmide 400-800-1200-800-400', steps: ['Aquecer 2 km', '400 m {forte} · 800 m {tiro} · 1200 m {limiar} · 800 m {tiro} · 400 m {forte}', 'Recuperação: metade da distância trotando', 'Soltar 1 km'] },
-      { type: 'continua', title: 'Contínua ida e volta', steps: ['Ida e volta (≈5 km) a {facil}', 'Opcional: 2 ida-e-voltas para 10 km'] },
+      { type: 'tiros', title: 'Tiros de quadra 10×250 m', steps: ['Aquecer 2 km', '10× uma quadra (≈250 m) a {forte} · trote a quadra seguinte', 'Soltar 1 km'] },
+      { type: 'fartlek', title: 'Fartlek de quadras', steps: ['Aquecer 1 km', 'Alterne: 2 quadras a {limiar} · 1 quadra leve, até a 110 e de volta'] },
     ],
   },
   {
-    id: 'cat-botafogo-reta',
-    name: 'Reta da Enseada de Botafogo',
-    area: 'Botafogo',
+    id: 'cat-bsb-pista-co-unb',
+    name: 'Até a pista de atletismo do Centro Olímpico (UnB)',
+    area: 'UnB',
     types: ['tiros'],
-    surface: 'Calçadão/ciclovia plana em frente à praia',
-    wp: [[-22.944, -43.18], [-22.9475, -43.181], [-22.9495, -43.1822]],
-    outBack: true,
-    why: 'Reta de quase 1 km bem perto da Urca, com o Pão de Açúcar de frente. Serve para tiros de 400–800 m sem precisar ir até o Aterro.',
-    tips: 'Tiros de ida e volta: corra a reta num sentido, trote de volta como recuperação.',
+    surface: "Ciclovias das L1/L2/L3 Norte; no fim, pista de atletismo de 400 m",
+    wp: [OLHOS, [-15.7615, -47.8605]],
+    why: 'Durante a semana o melhor lugar para tiros é uma pista de 400 m: distância exata, piso próprio e sem trânsito. O trajeto pelas ciclovias (≈5 km) serve de aquecimento.',
+    tips: 'O acesso à pista do CO/UnB pode exigir cadastro ou ter horário restrito — confirme na portaria antes. Se for de carro/bike, faça o aquecimento lá mesmo (2–3 voltas).',
     workouts: [
-      { type: 'tiros', title: 'Tiros 8×400 m', steps: ['Aquecer: corra da Urca até aqui (≈2 km) a {facil}', '8× 400 m a {forte}/km · recuperação 200 m trotando', 'Volta leve para casa'] },
-      { type: 'tiros', title: 'Tiros 5×800 m', steps: ['Aquecer 2 km', '5× 800 m a {tiro}/km · 2 min trote', 'Soltar 1 km'] },
+      { type: 'tiros', title: 'Tiros 8×400 m na pista', steps: ['Aquecer: este trajeto ou 2 km na pista a {facil}', '8× 400 m (1 volta) a {forte}/km · 200 m trotando', 'Soltar 1 km'] },
+      { type: 'tiros', title: 'Tiros 5×800 m na pista', steps: ['Aquecer 2 km', '5× 800 m (2 voltas) a {tiro}/km · 2 min trote', 'Soltar 1 km'] },
     ],
   },
   {
-    id: 'cat-copacabana',
-    name: 'Orla de Copacabana (Leme ↔ Forte)',
-    area: 'Copacabana',
-    types: ['continua', 'longao', 'fartlek'],
-    surface: 'Ciclovia/calçadão plano à beira-mar',
-    wp: [[-22.964, -43.1695], [-22.979, -43.189], [-22.98645, -43.1892]],
-    outBack: true,
-    why: '≈3,6 km de orla plana, que dá ≈7 km na ida e volta. Os postos de salva-vidas servem de marcação natural para fartlek.',
-    tips: 'Corra na pista de corrida do lado da areia, não no calçadão de pedra portuguesa (escorrega e tem gente). Sol forte depois das 9h — sem sombra.',
+    id: 'cat-bsb-minhocao',
+    name: 'Volta do Minhocão (ICC/UnB)',
+    area: 'UnB',
+    types: ['fartlek', 'continua'],
+    surface: 'Calçadas e vias internas do campus, plano',
+    wp: ICC,
+    why: 'Volta de ≈2,6 km ao redor do Instituto Central de Ciências, plana e com pouco carro: boa para fartlek por referência (blocos, pontos de ônibus) e contínuas dando voltas.',
+    tips: 'Fim de semana e férias o campus fica vazio e tranquilo. À noite, prefira os trechos iluminados.',
     workouts: [
-      { type: 'continua', title: 'Contínua ida e volta', steps: ['Leme → Forte → Leme (≈7 km) a {facil}/km'] },
-      { type: 'fartlek', title: 'Fartlek de postos', steps: ['Aquecer até o Posto 2', 'Forte de um posto ao próximo ({limiar}), leve até o seguinte — alternando até o Forte', 'Volta toda leve'] },
+      { type: 'fartlek', title: 'Fartlek 2-1', steps: ['Aquecer 1 volta', '8× (2 min a {limiar} · 1 min trote)', 'Soltar 1 volta'] },
+      { type: 'continua', title: 'Contínua 3 voltas', steps: ['3 voltas (≈8 km) a {facil}/km'] },
     ],
   },
   {
-    id: 'cat-ipanema-leblon',
-    name: 'Orla Ipanema–Leblon',
-    area: 'Ipanema',
-    types: ['fartlek', 'continua', 'tiros'],
-    surface: 'Ciclovia/calçadão plano',
-    wp: [[-22.98645, -43.1892], [-22.9864, -43.2], [-22.987, -43.214], [-22.9875, -43.2235]],
-    outBack: true,
-    why: 'Do Arpoador ao fim do Leblon (≈3,6 km), plana e reta. Dá para combinar com a Lagoa pelo Jardim de Alah para um longão.',
-    tips: 'Vento de frente costuma bater na volta (de oeste para leste) à tarde: guarde energia.',
-    workouts: [
-      { type: 'fartlek', title: 'Fartlek 10×1 min', steps: ['Aquecer 10 min', '10× (1 min a {tiro} · 1 min trote)', 'Soltar até o Arpoador'] },
-      { type: 'tiros', title: 'Tiros 4×1,5 km', steps: ['Aquecer 2 km', '4× 1,5 km a {limiar}/km · 3 min trote', 'Soltar 1 km'] },
-    ],
-  },
-  {
-    id: 'cat-urca-botafogo',
-    name: 'Circuito Urca–Botafogo',
-    area: 'Urca',
-    types: ['continua', 'fartlek'],
-    surface: 'Calçadas e calçadão, plano com pequenas ondulações',
-    wp: [[-22.9548, -43.1655], [-22.9525, -43.174], [-22.947, -43.181], [-22.9495, -43.1675], [-22.9485, -43.1638], [-22.9548, -43.1655]],
-    why: 'Sai e volta na Praia Vermelha passando pela enseada de Botafogo e pela Mureta da Urca. Bom para contínua curta em dia corrido.',
-    tips: 'Atenção nas travessias da Av. Pasteur e da Av. Portugal.',
-    workouts: [
-      { type: 'continua', title: 'Contínua curta', steps: ['1 volta a {facil}/km', 'Se quiser mais: emende 1 ida e volta na Cláudio Coutinho'] },
-      { type: 'fartlek', title: 'Fartlek progressivo', steps: ['1º terço {facil}', '2º terço {moderado}', 'Último terço {limiar}'] },
-    ],
-  },
-  {
-    id: 'cat-morro-urca',
-    name: 'Trilha do Morro da Urca',
-    area: 'Urca',
-    types: ['subida'],
-    surface: 'Trilha de terra e pedra, íngreme (≈200 m de subida)',
-    wp: [[-22.95399, -43.16393], [-22.95082, -43.16399]],
-    autoUphill: true,
-    outBack: true,
-    why: 'A subida mais perto do IME: sai da Pista Cláudio Coutinho e sobe até o Morro da Urca. Treino de força que protege de lesão e deixa a corrida no plano mais fácil.',
-    tips: 'Trilha: tênis com boa aderência, não vá depois de chuva. Desça caminhando nos trechos de pedra. Horário da Pista Cláudio Coutinho (≈6h–18h).',
-    workouts: [
-      { type: 'subida', title: 'Subidas curtas 8×', steps: ['Aquecer 1 ida e volta na Cláudio Coutinho', '8× 60–90 s subindo a trilha forte (esforço 8/10) · descer caminhando/trotando', 'Soltar 10 min no plano'] },
-      { type: 'subida', title: 'Subida até o topo', steps: ['Aquecer 15 min', 'Subir até o Morro da Urca em esforço constante (7/10)', 'Descer com calma e soltar 10 min'] },
-    ],
-  },
-  {
-    id: 'cat-vista-chinesa',
-    name: 'Subida da Vista Chinesa',
-    area: 'Jardim Botânico',
-    types: ['subida', 'longao'],
-    surface: 'Asfalto na floresta, subida longa e constante',
-    wp: [[-22.9674, -43.2368], [-22.9665, -43.2445], [-22.9726, -43.2486]],
-    autoUphill: true,
-    outBack: true,
-    why: 'Subida longa e sombreada pela Floresta da Tijuca até o mirante. Treino de força e de mente para a meia maratona: se sobe isso, a prova fica fácil.',
-    tips: 'Leve água: não tem ponto de apoio no meio. Fim de semana fechada para carros em alguns horários. Na descida, passos curtos para poupar os joelhos.',
-    workouts: [
-      { type: 'subida', title: 'Subida contínua', steps: ['Aquecer 2 km no plano (Jardim Botânico)', 'Subir até a Vista Chinesa em esforço constante (não olhe o ritmo, olhe o esforço 6–7/10)', 'Descer leve'] },
-    ],
-  },
-  {
-    id: 'cat-longao-zona-sul',
-    name: 'Longão Zona Sul (Urca → Lagoa → Urca)',
-    area: 'Urca',
-    types: ['longao'],
-    surface: 'Orla, ciclovias e calçadas, quase todo plano',
-    wp: [[-22.9548, -43.1655], [-22.947, -43.181], [-22.964, -43.1695], [-22.98645, -43.1892], [-22.9864, -43.2], [-22.98025, -43.21388], [-22.96291, -43.21115], [-22.96299, -43.20494], [-22.9525, -43.174], [-22.9548, -43.1655]],
-    why: 'Volta grande saindo da Praia Vermelha: Botafogo, Copacabana, Ipanema, Lagoa e volta pelo Humaitá. Distância de longão para quem prepara meia maratona.',
-    tips: 'Passa pelo Túnel Novo (calçada protegida). Planeje água: quiosques na orla e na Lagoa. Para encurtar, volte da Lagoa de ônibus/metrô.',
-    workouts: [
-      { type: 'longao', title: 'Longão confortável', steps: ['Tudo a {facil}/km ou mais lento', 'Gel/água a cada 40–45 min', 'Último km pode ser {moderado}'] },
-    ],
-  },
-  {
-    id: 'cat-aterro-longo',
-    name: 'Urca → Aterro → Marina (ida e volta)',
-    area: 'Urca',
+    id: 'cat-bsb-longao-unb',
+    name: "Longão Olhos d'Água → UnB → Olhos d'Água",
+    area: 'Asa Norte',
     types: ['longao', 'continua'],
-    surface: 'Calçadão e pistas do Aterro, plano',
-    wp: [[-22.9548, -43.1655], [-22.9525, -43.174], [-22.944, -43.18], [-22.939, -43.171], [-22.9205, -43.17]],
-    outBack: true,
-    why: 'Longão 100% plano e com retas: bom para treinar o ritmo de prova da meia.',
-    tips: 'Na volta, a reta de Botafogo é o último esforço — dá para fechar progressivo.',
+    surface: 'Ciclovias das L1/L2/L3 Norte e campus da UnB, quase plano',
+    wp: [OLHOS, ...ICC, OLHOS],
+    why: 'Longão de ≈10 km para os dias de semana, sem depender do Eixão: vai pelas ciclovias até a UnB, dá a volta no Minhocão e volta.',
+    tips: 'Cruzamentos da L2 e L3: use as faixas. Para chegar a 14–16 km, emende 2 voltas na Coopevia do Olhos d’Água no fim.',
     workouts: [
-      { type: 'longao', title: 'Longão com final no ritmo de prova', steps: ['Ida inteira a {facil}', 'Volta: últimos 3 km a {moderado}'] },
+      { type: 'longao', title: 'Longão confortável', steps: ['Tudo a {facil}/km ou mais lento', 'Água a cada 30–40 min (ar seco)', 'Último km pode ser {moderado}'] },
+    ],
+  },
+  {
+    id: 'cat-bsb-subida-w3',
+    name: 'Subida do Lago até a W5 Norte',
+    area: 'Asa Norte',
+    types: ['subida', 'continua'],
+    surface: 'Calçadas e ciclovias, subida longa e suave',
+    wp: [[-15.733, -47.893], [-15.7392, -47.899], [-15.747, -47.906]],
+    autoUphill: true,
+    why: 'Brasília é plana, mas a Asa Norte sobe do lado do Lago até a W3/W5: ≈5,5 km subindo sem parar (+65 m). Bom para treinar força e ritmo em subida longa.',
+    tips: 'Cruzamentos do Eixinho, Eixão (use a passagem subterrânea) e W3. Volte descendo leve, ou de ônibus pela W3.',
+    workouts: [
+      { type: 'subida', title: 'Subida em ritmo', steps: ['Aquecer 10 min no plano', 'Subir tudo em esforço constante 6–7/10 (o ritmo cai um pouco, normal)', 'Voltar trotando'] },
+      { type: 'subida', title: 'Subidas 6×2 min', steps: ['Aquecer 15 min', '6× 2 min subindo forte (esforço 8/10) · descer trotando', 'Soltar 10 min'] },
+    ],
+  },
+  {
+    id: 'cat-bsb-parque-cidade',
+    name: 'Parque da Cidade (volta grande)',
+    area: 'Parque da Cidade',
+    types: ['longao', 'continua', 'tiros'],
+    surface: 'Ciclovia/pista de cooper asfaltada, plana',
+    geom: 'parque-cidade',
+    closeLoop: true,
+    why: 'O circuito clássico de Brasília: ≈10 km de volta, plano, com pista própria para corrida e muita gente correndo. Bom para longão e para tiros longos (1–2 km) com a marcação do app.',
+    tips: 'Fica na Asa Sul (≈8 km daqui): vá de carro/ônibus. Estacionamentos e bebedouros ao longo da volta. Corra na pista de cooper, deixe a ciclovia para as bikes.',
+    workouts: [
+      { type: 'longao', title: 'Longão 1 volta e meia', steps: ['1 volta (≈10 km) a {facil}', 'Mais meia volta se o plano pedir 15 km'] },
+      { type: 'tiros', title: 'Tiros 4×2 km', steps: ['Aquecer 2 km', '4× 2 km a {limiar}/km · 3 min trote', 'Soltar 1 km'] },
+      { type: 'continua', title: 'Contínua 1 volta', steps: ['1 volta inteira a {facil}/km'] },
     ],
   },
 ];
 
 const old = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { routes: [] };
+old.routes = old.routes.filter((x) => ROUTES.some((r) => r.id === x.id));
 const out = [];
 for (const r of ROUTES) {
   process.stdout.write(`${r.id}… `);
-  let pts = await routeFoot(r.wp);
+  let pts = r.geom ? JSON.parse(readFileSync(new URL(`./geom/${r.geom}.json`, import.meta.url), 'utf8')) : await routeFoot(r.wp);
+  if (pts && r.closeLoop) {
+    const back = await routeFoot([pts[pts.length - 1], pts[0]]);
+    pts = pts.concat((back || [pts[0]]).slice(1));
+  }
   if (!pts) {
     const prev = old.routes.find((x) => x.id === r.id);
     if (prev) { console.log('falhou, mantendo versão anterior'); out.push(prev); continue; }
@@ -195,7 +158,7 @@ for (const r of ROUTES) {
   const dist = Math.round(lengthOf(pts));
   const c = climb(elev);
   console.log(`${(dist / 1000).toFixed(2)} km, +${c.gain} m, ${pts.length} pts`);
-  const { wp, autoUphill, ...meta } = r;
+  const { wp, autoUphill, geom, closeLoop, ...meta } = r;
   out.push({ ...meta, outBack: !!r.outBack, line: encode(pts), dist, gain: c.gain, elev: elev || [] });
   await sleep(800);
 }

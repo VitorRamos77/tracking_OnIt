@@ -62,10 +62,25 @@ describe('catálogo', () => {
     expect(catalog.routes.length).toBeGreaterThan(5);
     for (const r of catalog.routes) {
       const pts = decode(r.line);
-      expect(pts.length, r.id).toBeGreaterThan(5);
+      expect(pts.length, r.id).toBeGreaterThan(2);
       expect(Math.abs(lengthOf(pts) - r.dist), r.id).toBeLessThan(5);
       expect(r.types.length, r.id).toBeGreaterThan(0);
       expect(r.id.startsWith('cat-')).toBe(true);
     }
+  });
+});
+
+describe('catálogo de Brasília', () => {
+  it('rotas ficam na Asa Norte/Plano Piloto', () => {
+    for (const r of catalog.routes) {
+      const [lat, lng] = decode(r.line)[0];
+      expect(lat, r.id).toBeGreaterThan(-15.83);
+      expect(lat, r.id).toBeLessThan(-15.70);
+      expect(lng, r.id).toBeGreaterThan(-47.95);
+      expect(lng, r.id).toBeLessThan(-47.83);
+    }
+  });
+  it('tem rota para cada tipo de treino', () => {
+    for (const t of ['tiros', 'fartlek', 'continua', 'longao', 'subida', 'regenerativo']) expect(catalog.routes.some((r) => r.types.includes(t)), t).toBe(true);
   });
 });

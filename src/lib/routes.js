@@ -77,6 +77,10 @@ export function seedCatalog() {
     add.push({ ...c, id: c.id, kind: KIND, source: 'catalog', catalogVersion: catalog.version, pristine: true, updated_at: OLD, deleted: false });
   }
   if (add.length) store.putLocal(add);
+  // sugestões que saíram do catálogo (ex.: mudou de cidade) somem — só as que você nunca editou
+  const ids = new Set((catalog.routes || []).map((c) => c.id));
+  const gone = store.getAll(KIND).filter((r) => r.source === 'catalog' && r.pristine && !ids.has(r.id));
+  if (gone.length) store.dropLocal(gone.map((r) => r.id));
   return add.length;
 }
 export const catalogInfo = { version: catalog.version, count: (catalog.routes || []).length };

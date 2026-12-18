@@ -68,6 +68,13 @@ export function putLocal(items) {
   persist(); emit();
 }
 
+/** tira do aparelho sem avisar a nuvem (itens que nunca foram enviados) */
+export function dropLocal(ids) {
+  for (const id of ids) delete db.items[id];
+  db.dirty = db.dirty.filter((id) => !ids.includes(id));
+  persist(); emit();
+}
+
 // ---- preferências sincronizadas ----
 const usePrefs = () => useKind('onit-pref');
 export function usePref(name, fallback) {
