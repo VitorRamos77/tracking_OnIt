@@ -10,6 +10,8 @@ import Editor from './views/Editor.jsx';
 import Run from './views/Run.jsx';
 import Discover from './views/Discover.jsx';
 import Settings from './views/Settings.jsx';
+import History from './views/History.jsx';
+import RunLog from './views/RunLog.jsx';
 
 const SYNC = {
   synced: ['ok', 'Sincronizado'],
@@ -35,6 +37,8 @@ export default function App() {
     case 'run': view = <Run id={nav.id} />; break;
     case 'discover': view = <Discover />; break;
     case 'settings': view = <Settings />; break;
+    case 'history': view = <History />; break;
+    case 'log': view = <RunLog id={nav.id} />; break;
     default: view = <Home />;
   }
 
@@ -45,6 +49,7 @@ export default function App() {
           <header className="top">
             <button className="brand" onClick={() => go('/')}><span className="logo">◆</span> OnIt <small>rotas</small></button>
             <div className="row gap">
+              <button className={`btn sm ${nav.view === 'history' || nav.view === 'log' ? 'primary' : 'ghost'}`} onClick={() => go('/history')}>Histórico</button>
               <button className={`sync ${cls}`} onClick={() => go('/settings')} title={sync.error || ''}><i />{txt}</button>
               <button className="btn icon ghost" title="Ajustes" onClick={() => go('/settings')}>⚙︎</button>
             </div>

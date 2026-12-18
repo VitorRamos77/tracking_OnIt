@@ -9,6 +9,7 @@ import { drawRoute, colorOf } from '../components/draw.js';
 import { TypeChip, toast } from '../components/ui.jsx';
 import { go } from '../lib/nav.js';
 import * as store from '../lib/store.js';
+import { useRuns, analyze, dayKey, paceOf } from '../lib/runs.js';
 
 export default function Home() {
   const routes = useRoutes();
@@ -35,6 +36,9 @@ export default function Home() {
   const today = new Date().getDay();
   const todayType = plan?.[today] ?? DEFAULT_PLAN[today];
   const picks = todayType ? rankFor(routes, todayType, pos).slice(0, 2) : [];
+  const runs = useRuns();
+  const todayKey = new Date().toLocaleDateString('sv-SE');
+  const doneToday = runs.find((r) => dayKey(r.start_local) === todayKey);
 
   useLayer((g, map) => {
     const all = [];
@@ -71,7 +75,13 @@ export default function Home() {
             <span className="muted small">{WEEKDAYS[today]} · treino do dia</span>
             <h2>{TYPES[todayType].emoji} {TYPES[todayType].label}</h2>
           </div>
-          {picks.length ? picks.map(({ r, d }) => {
+          {doneToday && (
+            <button className="pick done" onClick={() => go(`/log/${doneToday.id}`)}>
+              <b>✓ Feito: {doneToday.name}</b>
+              <span className="small muted">{fmtKm(doneToday.dist)} · {paceOf(doneToday.moving, doneToday.dist)}/km{analyze(doneToday, routes).match ? ` · ${analyze(doneToday, routes).match.route.name}` : ''}</span>
+            </button>
+          )}
+          {doneToday ? null : picks.length ? picks.map(({ r, d }) => {
             const w = r.workouts.find((x) => x.type === todayType);
             return (
               <button key={r.id} className="pick" onClick={() => go(`/route/${r.id}`)}>
