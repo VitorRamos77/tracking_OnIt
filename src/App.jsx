@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { MapProvider, MapView } from './components/MapView.jsx';
-import { ErrorBoundary, Toasts } from './components/ui.jsx';
+import { ErrorBoundary, Toasts, Logo } from './components/ui.jsx';
 import { useNav, go } from './lib/nav.js';
 import { useSync } from './lib/sync.js';
 import { usePref } from './lib/store.js';
 import Home from './views/Home.jsx';
 import RouteDetail from './views/RouteDetail.jsx';
-import Editor from './views/Editor.jsx';
-import Run from './views/Run.jsx';
-import Discover from './views/Discover.jsx';
-import Settings from './views/Settings.jsx';
-import History from './views/History.jsx';
-import RunLog from './views/RunLog.jsx';
+// telas menos usadas carregam sob demanda (abertura mais rápida, principalmente no celular)
+const load = {
+  Editor: () => import('./views/Editor.jsx'),
+  Run: () => import('./views/Run.jsx'),
+  Discover: () => import('./views/Discover.jsx'),
+  Settings: () => import('./views/Settings.jsx'),
+  History: () => import('./views/History.jsx'),
+  RunLog: () => import('./views/RunLog.jsx'),
+};
+const Editor = lazy(load.Editor);
+const Run = lazy(load.Run);
+const Discover = lazy(load.Discover);
+const Settings = lazy(load.Settings);
+const History = lazy(load.History);
+const RunLog = lazy(load.RunLog);
+// depois que a tela inicial aparece, baixa o resto com calma (trocar de tela fica instantâneo)
+const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+idle(() => Object.values(load).forEach((f) => f().catch(() => {})));
 
 const SYNC = {
   synced: ['ok', 'Sincronizado'],
@@ -47,12 +59,13 @@ export default function App() {
       <div className={`app ${running ? 'running' : ''} sheet-${sheet}`}>
         {!running && (
           <header className="top">
-            <button className="brand" onClick={() => go('/')}><span className="logo">◆</span> OnIt <small>rotas</small></button>
-            <div className="row gap">
-              <button className={`btn sm ${nav.view === 'history' || nav.view === 'log' ? 'primary' : 'ghost'}`} onClick={() => go('/history')}>Histórico</button>
-              <button className={`sync ${cls}`} onClick={() => go('/settings')} title={sync.error || ''}><i />{txt}</button>
-              <button className="btn icon ghost" title="Ajustes" onClick={() => go('/settings')}>⚙︎</button>
-            </div>
+            <button className="brand" onClick={() => go('/')}><Logo /> OnIt <small>rotas</small></button>
+            <nav className="row gap top-nav">
+              <button className={`nav-btn ${nav.view === 'home' || nav.view === 'route' ? 'on' : ''}`} onClick={() => go('/')}><span aria-hidden>🗺️</span><b>Rotas</b></button>
+              <button className={`nav-btn ${nav.view === 'history' || nav.view === 'log' ? 'on' : ''}`} onClick={() => go('/history')}><span aria-hidden>📈</span><b>Histórico</b></button>
+              <button className={`sync ${cls}`} onClick={() => go('/settings')} title={sync.error || txt} aria-label={txt}><i /><b>{txt}</b></button>
+              <button className={`nav-btn icon ${nav.view === 'settings' ? 'on' : ''}`} title="Ajustes" aria-label="Ajustes" onClick={() => go('/settings')}>⚙︎</button>
+            </nav>
           </header>
         )}
         <main className="main">
@@ -61,7 +74,7 @@ export default function App() {
             {!running && (
               <button className="grabber" aria-label="Expandir/recolher painel" onClick={() => setSheet((s) => (s === 'half' ? 'full' : s === 'full' ? 'min' : 'half'))}><span /></button>
             )}
-            <ErrorBoundary key={nav.path}>{view}</ErrorBoundary>
+            <ErrorBoundary key={nav.path}><Suspense fallback={<div className="panel-body"><div className="skeleton" /><div className="skeleton short" /></div>}>{view}</Suspense></ErrorBoundary>
           </aside>
         </main>
         <Toasts />

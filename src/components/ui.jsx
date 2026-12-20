@@ -1,6 +1,6 @@
 import { Component, useMemo, useState } from 'react';
-import { TYPES, TYPE_KEYS } from '../lib/routes.js';
-import { fmtKm } from '../lib/geo.js';
+import { TYPES, TYPE_KEYS, routePoints } from '../lib/routes.js';
+import { fmtKm, decode } from '../lib/geo.js';
 import { exportAll } from '../lib/store.js';
 
 export function TypeChip({ t, small, active, onClick }) {
@@ -107,4 +107,56 @@ export function Toasts() {
     setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 3800);
   };
   return <div className="toasts">{list.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.msg}</div>)}</div>;
+}
+
+// ---------- visuais ----------
+const shapeCache = new Map();
+function shapePath(key, getPts) {
+  if (shapeCache.has(key)) return shapeCache.get(key);
+  let d = '';
+  try {
+    const pts = getPts();
+    if (pts.length > 1) {
+      const k = Math.cos((pts[0][0] * Math.PI) / 180);
+      const step = Math.max(1, Math.floor(pts.length / 90));
+      const sel = pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map((p) => [p[1] * k, -p[0]]);
+      const xs = sel.map((p) => p[0]), ys = sel.map((p) => p[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+      const span = Math.max(w, h) || 1;
+      const ox = ((span - w) / span) * 44, oy = ((span - h) / span) * 44; // centraliza
+      d = sel.map(([x, y], i) => `${i ? 'L' : 'M'}${(6 + ox + ((x - x0) / span) * 88).toFixed(1)},${(6 + oy + ((y - y0) / span) * 88).toFixed(1)}`).join('');
+    }
+  } catch { d = ''; }
+  if (shapeCache.size > 300) shapeCache.clear();
+  shapeCache.set(key, d);
+  return d;
+}
+
+/** miniatura do traçado (SVG leve, calculado uma vez por rota) */
+export function RouteShape({ route, line, color = '#f97316', size = 52 }) {
+  const key = line || route?.line || '';
+  const d = shapePath(key, () => (line ? decode(line) : routePoints(route)));
+  return (
+    <svg className="shape" width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ '--c': color }}>
+      {d && <path d={d} className="shape-glow" />}
+      {d && <path d={d} className="shape-line" />}
+    </svg>
+  );
+}
+
+export function Logo({ size = 26 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="logo-mark">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fb923c" />
+          <stop offset="1" stopColor="#f43f5e" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#lg)" />
+      <path d="M8 23c3 0 4-3 6-7s4-7 8-7" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="8" cy="23" r="2.6" fill="#fff" />
+      <circle cx="23" cy="9" r="2.6" fill="#0e1116" stroke="#fff" strokeWidth="1.8" />
+    </svg>
+  );
 }

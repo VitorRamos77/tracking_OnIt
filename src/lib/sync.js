@@ -1,12 +1,13 @@
 // Sincronização PC <-> celular via Supabase (a última alteração vence).
 // Usa a mesma conta/tabela do Organizador, mas só mexe nos itens do OnIt (kind 'onit-*').
 import { useSyncExternalStore } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import * as store from './store';
 
 export const KINDS = ['onit-route', 'onit-pref', 'onit-run'];
 const CFG = 'onit.cloud';
 let client = null;
+let configured = false;
+let clientP = Promise.resolve(null); // a biblioteca do Supabase carrega em segundo plano (deixa a abertura rápida)
 let user = null;
 let channel = null;
 let flushing = false;
@@ -19,7 +20,7 @@ let snap = { status: 'local', error: '', user: null, configured: false, ready: f
 const subs = new Set();
 
 function setStatus(status, error = '') {
-  snap = { status, error, user, configured: !!client, ready: authReady, last: status === 'synced' ? new Date() : snap.last };
+  snap = { status, error, user, configured, ready: authReady, last: status === 'synced' ? new Date() : snap.last };
   subs.forEach((f) => f());
 }
 export const getSyncUser = () => user;
@@ -42,8 +43,18 @@ export function setConfig(c) {
 export function init() {
   const c = getConfig();
   if (!c) { authReady = true; setStatus('local'); return; }
-  try { client = createClient(c.url, c.key, { auth: { storageKey: 'onit-auth' } }); } catch (e) { authReady = true; setStatus('error', e.message); return; }
+  configured = true;
   setStatus('offline');
+  clientP = import('@supabase/supabase-js')
+    .then(({ createClient }) => { client = createClient(c.url, c.key, { auth: { storageKey: 'onit-auth' } }); boot(); return client; })
+    .catch((e) => { authReady = true; setStatus(navigator.onLine ? 'error' : 'offline', e.message); return null; });
+}
+async function need() {
+  const c = client || (await clientP);
+  if (!c) throw new Error('Sincronização indisponível agora (sem internet?).');
+  return c;
+}
+function boot() {
   client.auth.onAuthStateChange((_ev, session) => {
     const u = session?.user || null;
     if (!authReady) { authReady = true; if (!u) setStatus(snap.status); }
@@ -157,16 +168,16 @@ async function flush(force = false) {
 }
 
 export async function signIn(email, password) {
-  const { error } = await client.auth.signInWithPassword({ email, password });
+  const { error } = await (await need()).auth.signInWithPassword({ email, password });
   if (error) throw error;
 }
 export async function signUp(email, password) {
-  const { data, error } = await client.auth.signUp({ email, password });
+  const { data, error } = await (await need()).auth.signUp({ email, password });
   if (error) throw error;
   return !data.session;
 }
 export async function resetPassword(email) {
-  const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
+  const { error } = await (await need()).auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
   if (error) throw error;
 }
-export async function signOut() { await client.auth.signOut(); }
+export async function signOut() { await (await need()).auth.signOut(); }

@@ -7,8 +7,31 @@ import { useIntervals, connect, syncRuns } from '../lib/intervals.js';
 import { fmtKm, fmtDuration } from '../lib/geo.js';
 import { useLayer, fitTo } from '../components/MapView.jsx';
 import { drawRoute } from '../components/draw.js';
-import { TypeChip, toast } from '../components/ui.jsx';
+import { TypeChip, RouteShape, toast } from '../components/ui.jsx';
 import { go } from '../lib/nav.js';
+
+/** km por semana (últimas 8) */
+function WeekBars({ runs }) {
+  const ws = weekStart();
+  const weeks = Array.from({ length: 8 }, (_, i) => {
+    const a = new Date(ws); a.setDate(ws.getDate() - (7 - i) * 7);
+    const b = new Date(a); b.setDate(a.getDate() + 7);
+    const km = runs.filter((r) => r.start >= a.toISOString() && r.start < b.toISOString()).reduce((s, r) => s + r.dist, 0) / 1000;
+    return { a, km, cur: i === 7 };
+  });
+  const max = Math.max(5, ...weeks.map((w) => w.km));
+  return (
+    <div className="wbars" role="img" aria-label="Quilômetros por semana">
+      {weeks.map((w) => (
+        <div key={w.a.toISOString()} className={`wbar ${w.cur ? 'cur' : ''}`}>
+          <span className="wv">{w.km ? w.km.toFixed(w.km < 10 ? 1 : 0).replace('.', ',') : ''}</span>
+          <span className="wb" style={{ height: `${Math.max(3, (w.km / max) * 100)}%` }} />
+          <span className="wl">{w.a.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function History() {
   const runs = useRuns();
@@ -75,6 +98,7 @@ export default function History() {
         </p>
       )}
 
+      {!!runs.length && <section className="card"><div className="row between"><h4>Km por semana</h4><span className="tiny muted">últimas 8</span></div><WeekBars runs={runs} /></section>}
       {!!runs.length && (
         <div className="stats">
           <div><b>{week.n}</b><span>corridas na semana</span></div>
@@ -89,6 +113,7 @@ export default function History() {
           const a = analyze(r, routes);
           return (
             <li key={r.id} className="route-card" style={{ '--c': TYPES[a.type]?.color || '#888' }} onClick={() => go(`/log/${r.id}`)}>
+              <RouteShape line={r.line} color={TYPES[a.type]?.color || '#888'} />
               <div className="grow">
                 <div className="row between"><b className="ellipsis">{r.name}</b><span className="small muted">{fmtDate(r).split(' · ')[0]}</span></div>
                 <div className="small muted">{fmtKm(r.dist)} · {fmtDuration(r.moving)} · {paceOf(r.moving, r.dist)}/km{r.hr ? ` · ♥ ${r.hr}` : ''}</div>
