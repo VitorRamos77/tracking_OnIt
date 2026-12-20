@@ -4,8 +4,9 @@ import { usePref } from '../lib/store.js';
 import { fmtKm, fmtDuration, isLoop } from '../lib/geo.js';
 import { useLayer, fitTo } from '../components/MapView.jsx';
 import { drawRoute, colorOf } from '../components/draw.js';
-import { TypeChip, ElevationChart, download, toast } from '../components/ui.jsx';
+import { TypeChip, ElevationChart, toast } from '../components/ui.jsx';
 import { go, back } from '../lib/nav.js';
+import { shareFile } from '../lib/native.js';
 import Approach from '../components/Approach.jsx';
 
 const STEPS = { 1000: 'km', 500: '500 m', 400: '400 m', 200: '200 m', 0: 'nada' };
@@ -47,14 +48,8 @@ export default function RouteDetail({ id }) {
     const c = saveRoute({ ...r, id: undefined, name: r.name + ' (cópia)', source: 'user', points: pts, favorite: false, catalogVersion: undefined });
     go(`/edit/${c.id}`);
   };
-  const share = async () => {
-    const text = `${r.name} — ${fmtKm(r.dist)}, +${r.gain} m subida`;
-    const file = new File([toGPX(r)], `${slug(r.name)}.gpx`, { type: 'application/gpx+xml' });
-    try {
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: r.name, text });
-      else download(file.name, toGPX(r), 'application/gpx+xml');
-    } catch { /* cancelado */ }
-  };
+  // GPX: no celular abre o compartilhar (escolha o Zepp); no PC baixa o arquivo
+  const share = () => shareFile(`${slug(r.name)}.gpx`, toGPX(r), 'application/gpx+xml', r.name).catch((e) => toast(e.message, 'err'));
 
   return (
     <div className="panel-body">

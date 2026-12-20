@@ -2,6 +2,7 @@ import { Component, useMemo, useState } from 'react';
 import { TYPES, TYPE_KEYS, routePoints } from '../lib/routes.js';
 import { fmtKm, decode } from '../lib/geo.js';
 import { exportAll } from '../lib/store.js';
+import { isNative, shareFile } from '../lib/native.js';
 
 export function TypeChip({ t, small, active, onClick }) {
   const m = TYPES[t];
@@ -89,6 +90,8 @@ export class ErrorBoundary extends Component {
 }
 
 export function download(name, text, type = 'application/octet-stream') {
+  // no APK não há "baixar arquivo": abre o compartilhar do Android (salvar no Drive, mandar no Zap…)
+  if (isNative()) { shareFile(name, text, type).catch(() => {}); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name;

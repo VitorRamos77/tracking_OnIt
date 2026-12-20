@@ -1,0 +1,12 @@
+{
+  "appId": "app.onit.rotas",
+  "appName": "OnIt",
+  "webDir": "dist",
+  "server": {
+    "url": "https://vitorramos77.github.io/tracking_OnIt/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0a0d12"
+  }
+}

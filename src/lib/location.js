@@ -1,5 +1,6 @@
 // Localização: uma leitura (para "perto de mim") ou acompanhamento contínuo (modo corrida).
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { isNative, nativeKeepAwake } from './native.js';
 
 let here = null; // { pos:[lat,lng], acc, at }
 const subs = new Set();
@@ -48,6 +49,7 @@ export function useWatch(active) {
 /** mantém a tela acesa (modo corrida); volta a pedir quando o app reaparece */
 export function useWakeLock(active) {
   useEffect(() => {
+    if (active && isNative()) { nativeKeepAwake(true); return () => { nativeKeepAwake(false); }; }
     if (!active || !('wakeLock' in navigator)) return;
     let lock = null, dead = false;
     const req = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { /* sem suporte/negado */ } };
