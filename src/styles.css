@@ -174,8 +174,8 @@ button.chip { cursor: pointer; }
 .app.running .leaflet-control-zoom { display: none; }
 
 /* histórico */
-.strava-btn { background: #fc4c02; border-color: #fc4c02; color: #fff; }
-.card.strava ol { margin: 0; padding-left: 18px; }
+.icu-btn { background: #2f7de1; border-color: #2f7de1; color: #fff; }
+.card.icu ol { margin: 0; padding-left: 18px; }
 .pick.done { border-color: #22c55e; }
 .pick.done b { color: #86efac; }
 .splits { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }

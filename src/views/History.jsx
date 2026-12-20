@@ -1,35 +1,22 @@
-// Histórico: corridas que chegam sozinhas do Strava (que recebe do relógio pelo Zepp).
+// Histórico: corridas que chegam sozinhas do Intervals.icu (que recebe do relógio pelo Zepp).
 import { useEffect, useMemo, useState } from 'react';
 import { useRuns, analyze, runPoints, fmtDate, paceOf, weekStart } from '../lib/runs.js';
 import { useRoutes, TYPES } from '../lib/routes.js';
-import { usePref } from '../lib/store.js';
-import { useSync, callFn } from '../lib/sync.js';
+import { useSync } from '../lib/sync.js';
+import { useIntervals, connect, syncRuns } from '../lib/intervals.js';
 import { fmtKm, fmtDuration } from '../lib/geo.js';
 import { useLayer, fitTo } from '../components/MapView.jsx';
 import { drawRoute } from '../components/draw.js';
 import { TypeChip, toast } from '../components/ui.jsx';
-import { go, replace } from '../lib/nav.js';
-
-const MSG = {
-  ok: 'Strava conectado! As corridas dos últimos 30 dias estão chegando.',
-  cancelado: 'Conexão com o Strava cancelada.',
-  expirou: 'O link expirou. Tente conectar de novo.',
-  'sem-permissao': 'Para importar, marque a permissão de ver suas atividades no Strava.',
-};
+import { go } from '../lib/nav.js';
 
 export default function History() {
   const runs = useRuns();
   const routes = useRoutes();
-  const strava = usePref('strava', null);
+  const icu = useIntervals();
   const sync = useSync();
   const [busy, setBusy] = useState(false);
-
-  // volta do Strava: #/history?strava=ok
-  useEffect(() => {
-    const q = new URLSearchParams(location.hash.split('?')[1] || '');
-    const st = q.get('strava');
-    if (st) { toast(MSG[st] || st, st === 'ok' ? '' : 'warn'); replace('/history'); }
-  }, []);
+  const [key, setKey] = useState('');
 
   const week = useMemo(() => {
     const ws = weekStart().toISOString();
@@ -47,18 +34,15 @@ export default function History() {
     if (all.length) fitTo(map, all);
   }, [runs, routes.length]);
 
-  const connect = async () => {
+  const report = (r) => toast(r.saved ? `${r.saved} corrida(s) importada(s)${r.pending ? ` — faltam ${r.pending}, toque em ↻ de novo` : ''}` : r.viaStrava ? 'Nada novo. Atenção: corridas que chegam ao Intervals.icu pelo Strava vêm vazias — ligue o Zepp direto no Intervals.icu.' : 'Nada novo no Intervals.icu.', r.viaStrava && !r.saved ? 'warn' : '');
+  const doConnect = async (e) => {
+    e.preventDefault();
     setBusy(true);
-    try { const { url } = await callFn('/start'); location.href = url; }
-    catch (e) { toast(e.message, 'err'); setBusy(false); }
+    try { report(await connect(key)); setKey(''); } catch (err) { toast(err.message, 'err'); } finally { setBusy(false); }
   };
   const syncNow = async () => {
     setBusy(true);
-    try {
-      const r = await callFn('/sync', { days: 60 });
-      toast(r.saved ? `${r.saved} corrida(s) nova(s) importada(s)${r.pending > 0 ? ` — faltam ${r.pending}, toque de novo` : ''}` : 'Nada novo no Strava.');
-    } catch (e) { toast(e.message, 'err'); }
-    finally { setBusy(false); }
+    try { report(await syncRuns({ days: 60 })); } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
 
   return (
@@ -66,27 +50,29 @@ export default function History() {
       <div className="row between">
         <button className="btn ghost sm" onClick={() => go('/')}>← Rotas</button>
         <b>Histórico</b>
-        {strava?.connected ? <button className="btn sm" disabled={busy} onClick={syncNow}>{busy ? '⟳' : '↻'} Strava</button> : <span />}
+        {icu.key ? <button className="btn sm" disabled={busy || icu.syncing} onClick={syncNow} title="Buscar corridas novas">{busy || icu.syncing ? '⟳' : '↻'} Atualizar</button> : <span />}
       </div>
 
-      {!sync.user ? (
-        <section className="card">
-          <h4>Entre na sua conta</h4>
-          <p className="small muted">O histórico fica na nuvem, ligado à sua conta. Entre em Ajustes (mesma conta do Organizador).</p>
-          <button className="btn primary" onClick={() => go('/settings')}>Ir para Ajustes</button>
-        </section>
-      ) : !strava?.connected ? (
-        <section className="card strava">
-          <h4>Conecte o Strava</h4>
-          <p className="small">Seu Amazfit manda cada corrida para o Strava pelo app Zepp. Conectando aqui, ela aparece neste histórico sozinha assim que o relógio sincronizar — já com a rota reconhecida e os tiros separados.</p>
+      {!icu.key ? (
+        <section className="card icu">
+          <h4>Ligue o histórico automático</h4>
+          <p className="small">O relógio manda cada corrida para o Intervals.icu (grátis) pelo app Zepp; o OnIt busca de lá sozinho, já reconhecendo a rota e os tiros.</p>
           <ol className="small muted">
-            <li>No app Zepp: Perfil → Contas de terceiros → Strava → ligar.</li>
-            <li>Aqui: toque em Conectar e autorize.</li>
+            <li>Crie uma conta em <a href="https://intervals.icu" target="_blank" rel="noreferrer">intervals.icu</a>.</li>
+            <li>No Zepp: Perfil → Contas de terceiros → Intervals.icu → ligar.</li>
+            <li>No Intervals.icu: Settings → Developer Settings → API Key. Cole abaixo.</li>
           </ol>
-          <button className="btn strava-btn" disabled={busy} onClick={connect}>Conectar com o Strava</button>
+          <form className="row gap" onSubmit={doConnect}>
+            <input className="input grow" type="password" autoComplete="off" placeholder="API Key do Intervals.icu" value={key} onChange={(e) => setKey(e.target.value)} />
+            <button className="btn icu-btn" disabled={busy || !key.trim()}>{busy ? 'Ligando…' : 'Ligar'}</button>
+          </form>
+          <p className="tiny muted">A chave fica só neste aparelho. Basta ligar em um (o celular, por exemplo): as corridas importadas aparecem nos outros pela sua conta{sync.user ? '' : ' — entre na conta em Ajustes para isso'}.</p>
         </section>
       ) : (
-        <p className="small muted">Conectado ao Strava{strava.athlete ? ` como ${strava.athlete}` : ''}. Corridas novas chegam sozinhas.</p>
+        <p className="small muted">
+          Intervals.icu ligado{icu.athlete ? ` (${icu.athlete})` : ''}.{' '}
+          {icu.error ? <span className="warn-text">{icu.error}</span> : icu.lastSync ? `Última busca: ${new Date(icu.lastSync).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.` : ''}
+        </p>
       )}
 
       {!!runs.length && (
@@ -115,7 +101,7 @@ export default function History() {
             </li>
           );
         })}
-        {!runs.length && sync.user && strava?.connected && <li className="muted small empty">Nenhuma corrida ainda. Assim que o relógio sincronizar com o Zepp, ela aparece aqui.</li>}
+        {!runs.length && icu.key && <li className="muted small empty">Nenhuma corrida ainda. Depois que o relógio sincronizar com o Zepp, toque em ↻ Atualizar.</li>}
       </ul>
     </div>
   );

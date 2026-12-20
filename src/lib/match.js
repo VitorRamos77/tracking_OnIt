@@ -76,6 +76,12 @@ const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] 
 /** voltas (laps) do relógio viram "tiros" quando alternam rápido/lento */
 export function detectIntervals(laps) {
   const L = (laps || []).filter((l) => l.d > 50 && l.t > 0).map((l) => ({ ...l, pace: l.t / (l.d / 1000) }));
+  if (L.some((l) => typeof l.work === 'boolean')) {
+    const fast = L.filter((l) => l.work);
+    if (fast.length < 2 || fast.length === L.length) return null;
+    const avg = fast.reduce((s, l) => s + l.pace, 0) / fast.length;
+    return { reps: fast.length, repDist: Math.round(fast.reduce((s, l) => s + l.d, 0) / fast.length), repPace: avg, fast };
+  }
   if (L.length < 4) return null;
   const sorted = L.map((l) => l.pace).sort((a, b) => a - b);
   const median = sorted[sorted.length >> 1];

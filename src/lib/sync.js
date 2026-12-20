@@ -170,20 +170,3 @@ export async function resetPassword(email) {
   if (error) throw error;
 }
 export async function signOut() { await client.auth.signOut(); }
-
-/** chama a função onit-strava no Supabase com o login atual */
-export async function callFn(path, body = {}) {
-  if (!client) throw new Error('Sincronização não configurada.');
-  const { data } = await client.auth.getSession();
-  const jwt = data.session?.access_token;
-  if (!jwt) throw new Error('Entre na sua conta (Ajustes) primeiro.');
-  const c = getConfig();
-  let r;
-  try {
-    r = await fetch(`${c.url}/functions/v1/onit-strava${path}`, { method: 'POST', headers: { Authorization: `Bearer ${jwt}`, apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  } catch { throw new Error('Sem conexão com o servidor.'); }
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 404 && !j.path) throw new Error('A função do Strava ainda não foi publicada no Supabase.');
-  if (!r.ok) throw new Error(j.error || `Erro ${r.status}`);
-  return j;
-}

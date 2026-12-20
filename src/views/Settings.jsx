@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { useSync, signIn, signUp, signOut, resetPassword, pull, callFn } from '../lib/sync.js';
+import { useSync, signIn, signUp, signOut, resetPassword, pull } from '../lib/sync.js';
+import { useIntervals, disconnect as icuOff } from '../lib/intervals.js';
 import { go } from '../lib/nav.js';
 import { usePref, setPref, exportAll, importAll } from '../lib/store.js';
 import * as store from '../lib/store.js';
@@ -19,7 +20,7 @@ export default function Settings() {
         <span />
       </div>
       <Account />
-      <Strava />
+      <Watch />
       <Paces />
       <Plan />
       <MapStyle />
@@ -73,23 +74,19 @@ function Account() {
 const STATUS = { synced: 'sincronizado ✓', syncing: 'sincronizando…', offline: 'sem internet (salvo no aparelho)', error: 'erro — tentando de novo', local: 'só neste aparelho' };
 const traduz = (m = '') => (/Invalid login/i.test(m) ? 'E-mail ou senha incorretos.' : /Email not confirmed/i.test(m) ? 'Confirme seu e-mail pelo link que enviamos.' : /Failed to fetch|NetworkError/i.test(m) ? 'Sem conexão com o servidor.' : m);
 
-function Strava() {
-  const s = useSync();
-  const st = usePref('strava', null);
-  const [busy, setBusy] = useState(false);
-  if (!s.user) return null;
-  const off = async () => {
-    if (!confirm('Desconectar o Strava? As corridas que já estão no histórico continuam.')) return;
-    setBusy(true);
-    try { await callFn('/disconnect'); toast('Strava desconectado'); } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); }
+function Watch() {
+  const icu = useIntervals();
+  const off = () => {
+    if (!confirm('Desligar o Intervals.icu neste aparelho? As corridas que já estão no histórico continuam.')) return;
+    icuOff(); toast('Intervals.icu desligado neste aparelho');
   };
   return (
     <section className="card">
-      <h4>Relógio (Amazfit → Zepp → Strava)</h4>
-      {st?.connected
-        ? <><p className="small">Strava conectado{st.athlete ? ` (${st.athlete})` : ''}. Cada corrida do relógio entra sozinha no Histórico.</p>
-            <div className="row gap"><button className="btn" onClick={() => go('/history')}>Abrir histórico</button><button className="btn ghost danger" disabled={busy} onClick={off}>Desconectar</button></div></>
-        : <><p className="small muted">Conecte o Strava para o histórico automático das corridas do relógio.</p><button className="btn strava-btn" onClick={() => go('/history')}>Conectar</button></>}
+      <h4>Relógio (Amazfit → Zepp → Intervals.icu)</h4>
+      {icu.key
+        ? <><p className="small">Ligado{icu.athlete ? ` como ${icu.athlete}` : ''}. As corridas novas entram sozinhas no Histórico quando você abre o app.</p>
+            <div className="row gap"><button className="btn" onClick={() => go('/history')}>Abrir histórico</button><button className="btn ghost danger" onClick={off}>Desligar</button></div></>
+        : <><p className="small muted">Ligue o Intervals.icu (grátis) para o histórico automático das corridas do relógio.</p><button className="btn icu-btn" onClick={() => go('/history')}>Ligar</button></>}
       <p className="tiny muted">Para mandar uma rota ao relógio: abra a rota → GPX / Compartilhar → Zepp.</p>
     </section>
   );

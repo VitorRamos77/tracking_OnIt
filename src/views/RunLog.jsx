@@ -7,6 +7,7 @@ import { useLayer, fitTo } from '../components/MapView.jsx';
 import { drawRoute, colorOf } from '../components/draw.js';
 import { TypeChip, ElevationChart, toast } from '../components/ui.jsx';
 import { go, back } from '../lib/nav.js';
+import { remove } from '../lib/store.js';
 
 export default function RunLog({ id }) {
   const runs = useRuns();
@@ -46,7 +47,7 @@ export default function RunLog({ id }) {
     <div className="panel-body">
       <div className="row between">
         <button className="btn ghost sm" onClick={back}>← Voltar</button>
-        <a className="small muted" href={`https://www.strava.com/activities/${run.strava_id}`} target="_blank" rel="noreferrer">Ver no Strava ↗</a>
+        {run.url && <a className="small muted" href={run.url} target="_blank" rel="noreferrer">Ver no Intervals.icu ↗</a>}
       </div>
       <h2 className="title" style={{ '--c': TYPES[a.type]?.color }}>{run.name}</h2>
       <p className="small muted">{fmtDate(run)}{run.device ? ` · ${run.device}` : ''}</p>
@@ -75,6 +76,7 @@ export default function RunLog({ id }) {
             {routes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <button className="btn ghost sm" onClick={asRoute}>Salvar como rota nova</button>
+          <button className="btn ghost danger sm" onClick={() => { if (confirm('Tirar esta corrida do histórico? Ela não volta na próxima importação.')) { remove(run.id); go('/history'); } }}>Apagar</button>
         </div>
       </section>
 
@@ -84,7 +86,7 @@ export default function RunLog({ id }) {
           <div className="splits">
             {a.intervals.fast.map((l, i) => <div key={i}><span>#{i + 1}</span><b>{fmtPace(l.pace)}</b><span>{fmtKm(l.d)}{l.hr ? ` · ♥${l.hr}` : ''}</span></div>)}
           </div>
-          <p className="tiny muted">Lidos das voltas (laps) do relógio. Use o botão de volta no início/fim de cada tiro, ou um treino de intervalos no Zepp.</p>
+          <p className="tiny muted">Tiros detectados pelo Intervals.icu (ou pelas voltas do relógio). Ajuste os intervalos lá se algum ficou errado.</p>
         </section>
       )}
 

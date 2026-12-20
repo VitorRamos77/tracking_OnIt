@@ -1,4 +1,4 @@
-// Histórico de corridas (vem do Strava, que recebe do Zepp/Amazfit).
+// Histórico de corridas (relógio → Zepp → Intervals.icu → OnIt).
 import { useMemo } from 'react';
 import * as store from './store.js';
 import { decode, isPoint, fmtPace } from './geo.js';
